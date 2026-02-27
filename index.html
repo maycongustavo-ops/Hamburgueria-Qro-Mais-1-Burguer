@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Qro+1 Burger Delivery</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family: Arial, Helvetica, sans-serif;
+    background:black;
+    color:white;
+    overflow-x:hidden;
+}
+
+/* Fundo com logo */
+body::before{
+    content:"";
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:url("logo.png") center center no-repeat;
+    background-size:500px;
+    opacity:0.07;
+    z-index:-1;
+}
+
+header{
+    text-align:center;
+    padding:20px;
+    font-size:28px;
+    font-weight:bold;
+    background:#111;
+    color:#ffcc00;
+}
+
+.container{
+    padding:20px;
+    max-width:900px;
+    margin:auto;
+}
+
+.card{
+    background:#111;
+    padding:15px;
+    margin:10px 0;
+    border-radius:10px;
+    box-shadow:0 0 10px #000;
+}
+
+button{
+    padding:8px 12px;
+    margin:5px 0;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.btn-add{ background:#28a745; color:white;}
+.btn-remove{ background:#dc3545; color:white;}
+.btn-send{ background:#25D366; color:white; font-size:16px;}
+
+input{
+    padding:6px;
+    margin:5px 0;
+    width:100%;
+    max-width:300px;
+    border-radius:5px;
+    border:none;
+}
+
+.admin-panel{
+    display:none;
+    background:#000;
+    padding:20px;
+    border-top:3px solid #ffcc00;
+    margin-top:30px;
+}
+
+h2{
+    color:#ffcc00;
+}
+
+.total{
+    font-size:20px;
+    margin-top:15px;
+    color:#ffcc00;
+}
+
+</style>
+</head>
+<body>
+
+<header>
+🍔 Qro+1 Burger Delivery
+</header>
+
+<div class="container">
+
+<h2>Cardápio</h2>
+<div id="listaCliente"></div>
+
+<div class="total">
+Total: R$ <span id="total">0.00</span>
+</div>
+
+<button class="btn-send" onclick="enviarPedido()">Enviar Pedido pelo WhatsApp</button>
+
+<!-- ADMIN -->
+<div class="admin-panel" id="adminPanel">
+<h2>Painel Administrador</h2>
+
+<input type="text" id="nome" placeholder="Nome do Hambúrguer">
+<input type="number" id="valor" placeholder="Valor">
+<br>
+<button class="btn-add" onclick="cadastrar()">Cadastrar</button>
+
+<hr>
+<div id="listaAdmin"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let numeroWhatsApp = "5517991014382";
+let burgers = JSON.parse(localStorage.getItem("burgers")) || [];
+let carrinho = [];
+
+function salvar(){
+    localStorage.setItem("burgers", JSON.stringify(burgers));
+}
+
+function formatar(valor){
+    return valor.toFixed(2);
+}
+
+function cadastrar(){
+
+    let nome = document.getElementById("nome").value.trim();
+    let valor = parseFloat(document.getElementById("valor").value);
+
+    if(nome === "" || isNaN(valor)){
+        alert("Preencha corretamente!");
+        return;
+    }
+
+    burgers.push({ nome, valor });
+    salvar();
+
+    document.getElementById("nome").value="";
+    document.getElementById("valor").value="";
+
+    atualizarAdmin();
+    atualizarCliente();
+}
+
+function excluir(index){
+    if(confirm("Excluir item?")){
+        burgers.splice(index,1);
+        salvar();
+        atualizarAdmin();
+        atualizarCliente();
+    }
+}
+
+function atualizarAdmin(){
+
+    let html = "";
+
+    burgers.forEach((b,index)=>{
+        html += `
+        <div class="card">
+            ${b.nome} - R$ ${formatar(b.valor)}
+            <br>
+            <button class="btn-remove" onclick="excluir(${index})">Excluir</button>
+        </div>
+        `;
+    });
+
+    document.getElementById("listaAdmin").innerHTML = html;
+}
+
+function atualizarCliente(){
+
+    let html = "";
+
+    burgers.forEach((b,index)=>{
+        html += `
+        <div class="card">
+            <strong>${b.nome}</strong><br>
+            R$ ${formatar(b.valor)}<br>
+            <button class="btn-add" onclick="adicionarCarrinho(${index})">Adicionar</button>
+        </div>
+        `;
+    });
+
+    document.getElementById("listaCliente").innerHTML = html;
+}
+
+function adicionarCarrinho(index){
+    carrinho.push(burgers[index]);
+    calcularTotal();
+}
+
+function calcularTotal(){
+    let total = 0;
+    carrinho.forEach(item=>{
+        total += item.valor;
+    });
+    document.getElementById("total").innerText = formatar(total);
+}
+
+function enviarPedido(){
+
+    if(carrinho.length === 0){
+        alert("Seu carrinho está vazio!");
+        return;
+    }
+
+    let mensagem = "🍔 *Novo Pedido*%0A%0A";
+
+    carrinho.forEach(item=>{
+        mensagem += "- " + item.nome + " - R$ " + formatar(item.valor) + "%0A";
+    });
+
+    mensagem += "%0A*Total:* R$ " + document.getElementById("total").innerText;
+
+    let url = `https://wa.me/${numeroWhatsApp}?text=${mensagem}`;
+
+    window.open(url, "_blank");
+}
+
+/* ATIVAR ADMIN COM CTRL + A */
+
+document.addEventListener("keydown", function(e){
+    if(e.ctrlKey && e.key.toLowerCase() === "a"){
+        e.preventDefault();
+        let senha = prompt("Digite a senha do administrador:");
+        if(senha === "1234"){
+            document.getElementById("adminPanel").style.display = "block";
+        }else{
+            alert("Senha incorreta!");
+        }
+    }
+});
+
+atualizarAdmin();
+atualizarCliente();
+
+</script>
+
+</body>
+</html>
